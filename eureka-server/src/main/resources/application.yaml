@@ -1,9 +1,9 @@
 server:
   port: 8761
-
+#让当前服务变成【纯注册中心】，不自己注册自己、不拉取服务列表
 eureka:
   client:
-    register-with-eureka: false
-    fetch-registry: false
+    register-with-eureka: false  # 不把自己注册到注册中心
+    fetch-registry: false # 不从注册中心拉取服务列表
   server:
-    enable-self-preservation: false
+    enable-self-preservation: false # 关闭自我保护（开发环境用）

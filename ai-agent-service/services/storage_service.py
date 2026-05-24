@@ -5,10 +5,10 @@ import pymysql
 from config import settings
 from models.schemas import ModerationLog
 
-
+# 负责所有数据库操作
 class StorageService:
     """审核日志持久化服务。"""
-
+    # 连接 MySQL 数据库
     def _get_conn(self):
         return pymysql.connect(
             host=settings.mysql_host,
@@ -18,7 +18,7 @@ class StorageService:
             charset="utf8mb4",
             cursorclass=pymysql.cursors.DictCursor,
         )
-
+    # 把 AI 审核结果存进 MySQL
     def save_moderation_log(self, log: ModerationLog) -> int:
         conn = self._get_conn()
         try:
@@ -42,7 +42,7 @@ class StorageService:
                 return cur.lastrowid
         finally:
             conn.close()
-
+    # 根据内容类型+ID查审核记录
     def get_moderation_log(self, content_type: str, content_id: int) -> dict | None:
         conn = self._get_conn()
         try:
@@ -56,6 +56,7 @@ class StorageService:
             conn.close()
 
     def create_table_if_not_exists(self):
+        # 如果表不存在，自动建表
         """建表（如果尚不存在）。"""
         conn = self._get_conn()
         try:

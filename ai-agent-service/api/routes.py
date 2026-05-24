@@ -68,7 +68,7 @@ async def moderate_danmaku(req: ModerationRequest):
     _save_log(result)
     return ApiResponse.ok(data=result.model_dump())
 
-
+# 查询审核日志
 @router.get("/moderation/log/{content_type}/{content_id}")
 async def get_moderation_log(content_type: str, content_id: int):
     log = storage_service.get_moderation_log(content_type, content_id)
@@ -183,7 +183,7 @@ async def mascot_chat(req: MascotChatRequest):
             yield f"data: {json.dumps({'type': 'done'})}\n\n"
         except Exception as e:
             yield f"data: {json.dumps({'type': 'error', 'message': str(e)})}\n\n"
-
+    # 有了这段代码yield才能一个字一个字的往外写
     return StreamingResponse(
         event_stream(),
         media_type="text/event-stream",

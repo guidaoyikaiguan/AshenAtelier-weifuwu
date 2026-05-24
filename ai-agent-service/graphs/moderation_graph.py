@@ -24,17 +24,17 @@ class ModerationState(TypedDict):
     content: str            # comment or danmaku text
 
     # pre-screen
-    pre_screen_matched: bool
-    pre_screen_categories: list[str]
+    pre_screen_matched: bool # 是否触发了违规关键词
+    pre_screen_categories: list[str] # 触发了哪些违规类型
 
     # LLM review
-    llm_result_raw: str
+    llm_result_raw: str # AI 返回的原始回答（没处理过）
 
     # final
-    result: str
-    confidence: float
-    risk_categories: list[str]
-    review_note: str
+    result: str # 最终结果：通过 / 拒绝 / 待审核
+    confidence: float  # AI 可信度（0~1）
+    risk_categories: list[str] # 违规类别列表
+    review_note: str  # 审核备注（为什么通过/拒绝）
 
 
 # --- Node: Pre-screen ---

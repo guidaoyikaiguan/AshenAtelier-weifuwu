@@ -14,8 +14,8 @@ from services.llm_service import call_llm
 class MascotState(TypedDict):
     message: str
     conversation_history: list[dict]
-    video_context: dict | None
-    transcript: str
+    video_context: dict | None #当前视频的信息
+    transcript: str #视频语音转文字内容
     llm_result_raw: str
     mood: str
     reply: str
@@ -24,7 +24,7 @@ class MascotState(TypedDict):
 
 VALID_MOODS = {"default", "happy", "angry", "sad", "surprised", "shy", "thinking"}
 
-
+# 把聊天历史整理成 AI 能看懂的格式！
 def _format_history(history: list[dict], max_turns: int = 5) -> str:
     recent = history[-(max_turns * 2):]
     lines = []
@@ -33,7 +33,7 @@ def _format_history(history: list[dict], max_turns: int = 5) -> str:
         lines.append(f"{role_label}：{msg['content']}")
     return "\n".join(lines) + "\n" if lines else ""
 
-
+# 把【当前视频的所有信息】整理成一段通顺文字
 def _format_video_context(ctx: dict | None, transcript: str = "") -> str:
     if not ctx:
         return ""
@@ -47,7 +47,7 @@ def _format_video_context(ctx: dict | None, transcript: str = "") -> str:
         transcript=transcript_text,
     )
 
-
+# 这段就是实际跟看板娘聊天的，返回的是happy|你好呀旅人！|こんにちは旅人！这样的结果
 async def generate_reply(state: MascotState) -> MascotState:
     history_text = _format_history(state.get("conversation_history", []))
     video_text = _format_video_context(state.get("video_context"), state.get("transcript", ""))
@@ -63,7 +63,7 @@ async def generate_reply(state: MascotState) -> MascotState:
     state["llm_result_raw"] = await call_llm(messages)
     return state
 
-
+# 这段是获取看板娘返回的最初结果然后加工一下
 async def parse_mood(state: MascotState) -> MascotState:
     raw = state["llm_result_raw"].strip()
     parts = raw.split("|", 2)

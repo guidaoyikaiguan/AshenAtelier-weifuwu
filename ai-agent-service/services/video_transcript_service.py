@@ -6,15 +6,17 @@ import httpx
 
 from config import settings
 
+# 把转好的文字存起来，下次直接用，不用再转一遍
 _transcript_cache: dict[str, str] = {}
 
-
+# 整个视频转文字的总流程
 async def get_video_transcript(video_id: str) -> str:
     """Extract audio from video, transcribe with Faster-Whisper, cache result."""
+    # 如果这个视频之前转过文字，直接拿结果
     cache_key = str(video_id)
     if cache_key in _transcript_cache:
         return _transcript_cache[cache_key]
-
+    # 问 Java 服务：这个视频的播放地址是什么
     # Get video URL from Java backend
     from integrations.shipin_client import shipin_client
     video = await shipin_client.get_video(int(video_id))
@@ -24,11 +26,13 @@ async def get_video_transcript(video_id: str) -> str:
     if not video_url.startswith("http"):
         video_url = f"{settings.shipin_service_url}{video_url}"
 
+    # 创建一个临时 .wav 音频文件，存视频声音
     # Download video and extract audio in one shot with ffmpeg
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         tmp_path = tmp.name
 
     try:
+        # 把视频里的声音拿出来，保存成音频文件
         result = subprocess.run(
             ["ffmpeg", "-y", "-i", video_url, "-ar", "16000", "-ac", "1",
              "-f", "wav", "-t", "600", tmp_path],
@@ -37,6 +41,7 @@ async def get_video_transcript(video_id: str) -> str:
         if not os.path.exists(tmp_path) or os.path.getsize(tmp_path) < 1000:
             return ""
 
+        # 把刚才提取的声音交给 ASR 服务，转成文字
         from services.asr_service import asr_service
         with open(tmp_path, "rb") as f:
             text = await asr_service.transcribe(f.read())

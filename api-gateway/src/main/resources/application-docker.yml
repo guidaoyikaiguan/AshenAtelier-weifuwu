@@ -16,22 +16,50 @@ spring:
             allowCredentials: true
             maxAge: 3600
       routes:
+        # User Service (all user + chat)
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/user/**
+        - id: user-service-chat
+          uri: lb://user-service
+          predicates:
+            - Path=/api/chat/**
+        # Recommend Service
         - id: recommend-service
-          uri: http://recommend-service:8082
+          uri: lb://recommend-service
           predicates:
             - Path=/api/recommend/**
+        # AI Agent Service
         - id: ai-agent-service
-          uri: http://host.docker.internal:8084
+          uri: http://ai-agent-service:8084
           predicates:
             - Path=/api/ai/**
-        - id: existing-system
-          uri: http://shipin:8081
+        # Community Service (comments, moments, danmaku)
+        - id: community-service
+          uri: lb://community-service
+          predicates:
+            - Path=/api/comment/**,/api/moment/**,/api/danmaku/**
+        # Content Service (collect, compilations, carousel, category)
+        - id: content-service
+          uri: lb://content-service
+          predicates:
+            - Path=/api/collect/**,/api/compilations/**,/api/carousel/**,/api/category/**
+        # Admin Service
+        - id: admin-service
+          uri: lb://admin-service
+          predicates:
+            - Path=/api/admin/**
+        # Video Service (shipin - handles all remaining /api/**)
+        - id: video-service
+          uri: lb://shipin
           predicates:
             - Path=/api/**
+        # Static resources
         - id: static-resources
-          uri: http://shipin:8081
+          uri: lb://shipin
           predicates:
-            - Path=/avatar/**,/video/**,/cover/**
+            - Path=/avatar/**,/video/**,/cover/**,/default-avatar.png
 
 eureka:
   client:

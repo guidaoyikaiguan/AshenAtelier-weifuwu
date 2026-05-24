@@ -109,6 +109,35 @@ services:
   # 微服务
   # ============================================
 
+  user-service:
+    build:
+      context: ./user-service
+    container_name: shipin-user
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_USER: ${MYSQL_USER:-root}
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-abcdefghijklmnopqrstuvwxyz1234567890abcdef}
+    ports:
+      - "8083:8083"
+    volumes:
+      - uploads_data:/data/shipin
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "http://localhost:8083"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+    networks:
+      - shipin-net
+
   shipin:
     build:
       context: ./shipin
@@ -147,6 +176,95 @@ services:
       start_period: 60s
     networks:
       - shipin-net
+
+  community-service:
+    build:
+      context: ./community-service
+    container_name: shipin-community
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_USER: ${MYSQL_USER:-root}
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-abcdefghijklmnopqrstuvwxyz1234567890abcdef}
+      QINIU_ACCESS_KEY: ${QINIU_ACCESS_KEY}
+      QINIU_SECRET_KEY: ${QINIU_SECRET_KEY}
+      QINIU_BUCKET_NAME: ${QINIU_BUCKET_NAME:-monvshipin}
+      QINIU_DOMAIN: ${QINIU_DOMAIN:-tet31ocbs.hn-bkt.clouddn.com}
+    ports:
+      - "8085:8085"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - shipin-net
+    healthcheck:
+      test: ["CMD", "curl", "http://localhost:8085"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+
+  content-service:
+    build:
+      context: ./content-service
+    container_name: shipin-content
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_USER: ${MYSQL_USER:-root}
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-abcdefghijklmnopqrstuvwxyz1234567890abcdef}
+      QINIU_ACCESS_KEY: ${QINIU_ACCESS_KEY}
+      QINIU_SECRET_KEY: ${QINIU_SECRET_KEY}
+      QINIU_BUCKET_NAME: ${QINIU_BUCKET_NAME:-monvshipin}
+      QINIU_DOMAIN: ${QINIU_DOMAIN:-tet31ocbs.hn-bkt.clouddn.com}
+    ports:
+      - "8086:8086"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - shipin-net
+    healthcheck:
+      test: ["CMD", "curl", "http://localhost:8086"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+
+  admin-service:
+    build:
+      context: ./admin-service
+    container_name: shipin-admin
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_USER: ${MYSQL_USER:-root}
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-abcdefghijklmnopqrstuvwxyz1234567890abcdef}
+    ports:
+      - "8087:8087"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - shipin-net
+    healthcheck:
+      test: ["CMD", "curl", "http://localhost:8087"]
+      interval: 15s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
 
   recommend-service:
     build:
@@ -226,11 +344,19 @@ services:
     depends_on:
       eureka-server:
         condition: service_healthy
+      user-service:
+        condition: service_healthy
       shipin:
         condition: service_healthy
       recommend-service:
         condition: service_healthy
       ai-agent-service:
+        condition: service_healthy
+      community-service:
+        condition: service_healthy
+      content-service:
+        condition: service_healthy
+      admin-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "http://localhost:8080"]
